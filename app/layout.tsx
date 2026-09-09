@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Click Cell | Smartphones & Tech",
+  title: "Tecnocelu | Smartphones & Tech",
   description: "La mejor tecnología en Santa Fe",
 };
 
