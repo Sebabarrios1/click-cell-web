@@ -202,8 +202,11 @@ function CarruselDestacados({ items, onSelect }: any) {
     const total = items.length;
     const next = ((i % total) + total) % total;
     setIndex(next);
-    const child = scrollRef.current?.children[next] as HTMLElement | undefined;
-    child?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" });
+    const container = scrollRef.current;
+    const child = container?.children[next] as HTMLElement | undefined;
+    if (container && child) {
+      container.scrollTo({ left: child.offsetLeft - container.offsetLeft, behavior: "smooth" });
+    }
   };
 
   useEffect(() => {
