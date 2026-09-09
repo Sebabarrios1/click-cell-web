@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 // @ts-ignore
 import Papa from "papaparse";
 
@@ -42,7 +42,7 @@ export default function Home() {
   const [marcaActiva, setMarcaActiva] = useState("Todas");
 
   useEffect(() => {
-    Papa.parse(LINK_EXCEL_CSV, {
+    Papa.parse(`${LINK_EXCEL_CSV}&_ts=${Date.now()}`, {
       download: true,
       header: true,
       skipEmptyLines: true,
@@ -121,11 +121,7 @@ export default function Home() {
               <h2 className="text-4xl font-black tracking-tighter uppercase italic text-slate-800">Destacados</h2>
               <div className="h-[2px] flex-grow bg-gradient-to-r from-blue-500 to-transparent"></div>
             </div>
-            <div className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-4 -mx-6 px-6 scrollbar-thin">
-              {destacados.map((p, i) => (
-                <CardDestacado key={i} producto={p} onClick={() => setSelectedProduct(p)} />
-              ))}
-            </div>
+            <CarruselDestacados items={destacados} onSelect={setSelectedProduct} />
           </section>
         )}
 
@@ -196,6 +192,49 @@ function datosProducto(producto: any) {
   const precioFinal = precioBase - (precioBase * (desc / 100));
 
   return { fotos, nombre, precioBase, desc, precioFinal };
+}
+
+function CarruselDestacados({ items, onSelect }: any) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+
+  const irA = (i: number) => {
+    const total = items.length;
+    const next = ((i % total) + total) % total;
+    setIndex(next);
+    const child = scrollRef.current?.children[next] as HTMLElement | undefined;
+    child?.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" });
+  };
+
+  useEffect(() => {
+    if (items.length <= 1) return;
+    const t = setInterval(() => irA(index + 1), 5000);
+    return () => clearInterval(t);
+  }, [index, items.length]);
+
+  return (
+    <div className="relative">
+      <div ref={scrollRef} className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-4 -mx-6 px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {items.map((p: any, i: number) => (
+          <CardDestacado key={i} producto={p} onClick={() => onSelect(p)} />
+        ))}
+      </div>
+      {items.length > 1 && (
+        <>
+          <button
+            onClick={() => irA(index - 1)}
+            aria-label="Anterior"
+            className="hidden md:flex absolute -left-5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white shadow-lg items-center justify-center text-slate-700 hover:bg-blue-600 hover:text-white transition-all z-10"
+          >❮</button>
+          <button
+            onClick={() => irA(index + 1)}
+            aria-label="Siguiente"
+            className="hidden md:flex absolute -right-5 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white shadow-lg items-center justify-center text-slate-700 hover:bg-blue-600 hover:text-white transition-all z-10"
+          >❯</button>
+        </>
+      )}
+    </div>
+  );
 }
 
 function CardDestacado({ producto, onClick }: any) {
