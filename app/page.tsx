@@ -5,6 +5,10 @@ import Papa from "papaparse";
 
 const LINK_EXCEL_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRenKoLwAkllhVjn41RJWW2PD9GA1X3bo__P8dbD1o0yo6u7Sr1Bf_KYuL-i6Y7lpodNF-x1PS7eOWC/pub?output=csv";
 const WHATSAPP_NUMBER = "5493425102330";
+const EMAIL_CONTACTO = "hola@tecnocelu.com.ar";
+const CONTACTO_NOMBRE = "Lucas Ferreyra";
+const INSTAGRAM = "https://instagram.com/tecnocelu.santafe";
+const HORARIOS = "Lun a Vie 9 a 19hs · Sáb 9 a 13hs";
 
 // --- Marcas conocidas para derivar el filtro (no hay columna "Marca" en la planilla) ---
 const BRAND_KEYWORDS: [string, string][] = [
@@ -72,10 +76,9 @@ export default function Home() {
 
     const destCol = productos[0] ? col(productos[0], "destacado") : undefined;
     const destacados = ordenados.filter((p) => (destCol ? p[destCol] : "").toString().trim().toUpperCase() === "SI");
-    const resto = ordenados.filter((p) => (destCol ? p[destCol] : "").toString().trim().toUpperCase() !== "SI");
 
     const nombreCol = productos[0] ? col(productos[0], "producto") : undefined;
-    const conMarca = resto.map((p) => ({ ...p, __marca: detectarMarca(nombreCol ? p[nombreCol] : "") }));
+    const conMarca = ordenados.map((p) => ({ ...p, __marca: detectarMarca(nombreCol ? p[nombreCol] : "") }));
     const marcasSet = Array.from(new Set(conMarca.map((p) => p.__marca))).sort();
 
     return { destacados, catalogo: conMarca, marcas: marcasSet };
@@ -88,8 +91,8 @@ export default function Home() {
   const catalogoFiltrado = marcaActiva === "Todas" ? catalogo : catalogo.filter((p) => p.__marca === marcaActiva);
 
   return (
-    <main className="min-h-screen bg-[#f1f5f9] text-slate-800 font-sans selection:bg-blue-100">
-      <nav className="bg-white/80 backdrop-blur-xl border-b border-slate-200 sticky top-0 z-50 py-4">
+    <main className="min-h-screen bg-gradient-to-b from-blue-50 via-slate-50 to-indigo-50 text-slate-800 font-sans selection:bg-blue-100">
+      <nav className="bg-white/70 backdrop-blur-xl border-b border-blue-100 sticky top-0 z-50 py-4">
         <div className="max-w-6xl mx-auto px-6 flex justify-between items-center">
           <div className="flex items-center gap-4">
             <div className="w-20 h-20 rounded-full overflow-hidden border-4 border-blue-500 shadow-lg bg-white transition-all hover:scale-110">
@@ -100,26 +103,35 @@ export default function Home() {
               <p className="text-[10px] uppercase tracking-[0.3em] text-blue-500 font-bold italic">Santa Fe</p>
             </div>
           </div>
-          <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" className="bg-blue-600 hover:bg-blue-500 text-white px-8 py-3 rounded-full text-xs font-black shadow-lg uppercase tracking-widest transition-all">WhatsApp</a>
+          <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-8 py-3 rounded-full text-xs font-black shadow-lg uppercase tracking-widest transition-all">WhatsApp</a>
         </div>
       </nav>
 
-      <header className="relative py-20 md:py-32 overflow-hidden bg-white">
+      <header className="relative py-20 md:py-32 overflow-hidden bg-gradient-to-br from-white via-blue-50 to-indigo-100">
         <div className="max-w-6xl mx-auto px-6 relative z-10 text-center md:text-left">
           <span className="text-blue-500 font-bold tracking-[0.2em] text-xs uppercase mb-4 block">Premium Technology Store</span>
           <h2 className="text-6xl md:text-8xl font-black mb-6 tracking-tighter italic leading-[0.9] text-slate-900 text-left">
-            EL FUTURO <br /> <span className="text-blue-600 font-normal not-italic">EN TU MANO.</span>
+            EL FUTURO <br /> <span className="bg-gradient-to-r from-blue-600 via-indigo-500 to-cyan-500 bg-clip-text text-transparent font-normal not-italic">EN TU MANO.</span>
           </h2>
         </div>
-        <div className="absolute top-0 right-0 w-1/2 h-full bg-blue-50 blur-[120px] rounded-full translate-x-1/4 opacity-50"></div>
+        <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-br from-blue-200 via-indigo-200 to-cyan-200 blur-[120px] rounded-full translate-x-1/4 opacity-70"></div>
+        <div className="absolute bottom-0 left-0 w-1/3 h-2/3 bg-gradient-to-tr from-indigo-200 to-transparent blur-[100px] rounded-full -translate-x-1/4 opacity-60"></div>
       </header>
+
+      <div className="bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 text-white">
+        <div className="max-w-6xl mx-auto px-6 py-6 grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+          {["Cuotas sin interés", "Garantía en todos los equipos", "Envíos a todo el país", "Atención personalizada"].map((t) => (
+            <span key={t} className="text-[10px] md:text-xs font-bold uppercase tracking-widest text-slate-300">{t}</span>
+          ))}
+        </div>
+      </div>
 
       <div className="max-w-6xl mx-auto px-6 py-12">
         {destacados.length > 0 && (
           <section className="mb-20">
             <div className="flex items-center gap-6 mb-8">
               <h2 className="text-4xl font-black tracking-tighter uppercase italic text-slate-800">Destacados</h2>
-              <div className="h-[2px] flex-grow bg-gradient-to-r from-blue-500 to-transparent"></div>
+              <div className="h-[2px] flex-grow bg-gradient-to-r from-blue-500 via-indigo-400 to-transparent"></div>
             </div>
             <CarruselDestacados items={destacados} onSelect={setSelectedProduct} />
           </section>
@@ -136,8 +148,8 @@ export default function Home() {
                     onClick={() => setMarcaActiva(m)}
                     className={`px-5 py-2 rounded-full text-xs font-black uppercase tracking-widest transition-all border ${
                       marcaActiva === m
-                        ? "bg-blue-600 border-blue-600 text-white shadow-md"
-                        : "bg-white border-slate-200 text-slate-500 hover:border-blue-300"
+                        ? "bg-gradient-to-r from-blue-600 to-indigo-600 border-blue-600 text-white shadow-md"
+                        : "bg-white border-blue-100 text-slate-500 hover:border-blue-300"
                     }`}
                   >
                     {m}
@@ -157,10 +169,47 @@ export default function Home() {
         </section>
       </div>
 
+      <section className="bg-gradient-to-b from-white to-blue-50 border-t border-slate-100 py-20">
+        <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-10 items-center">
+          <div className="text-center md:text-left">
+            <span className="text-blue-500 font-bold tracking-[0.2em] text-xs uppercase mb-4 block">Visitanos</span>
+            <h2 className="text-3xl md:text-4xl font-black tracking-tighter uppercase italic text-slate-900 mb-4">Peatonal San Martín 2653</h2>
+            <p className="text-slate-500 mb-6">Santa Fe, Argentina — a metros del centro comercial.</p>
+            <div className="text-sm text-slate-500 mb-8 space-y-1">
+              <p><span className="font-black text-slate-700">Atención:</span> {CONTACTO_NOMBRE}</p>
+              <p><span className="font-black text-slate-700">Email:</span> <a href={`mailto:${EMAIL_CONTACTO}`} className="hover:text-blue-600">{EMAIL_CONTACTO}</a></p>
+              <p><span className="font-black text-slate-700">Horarios:</span> {HORARIOS}</p>
+            </div>
+            <div className="flex flex-wrap gap-3 justify-center md:justify-start">
+              <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" className="inline-block bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white px-8 py-3 rounded-full text-xs font-black shadow-lg uppercase tracking-widest transition-all">Consultanos por WhatsApp</a>
+              <a href={INSTAGRAM} target="_blank" className="inline-block border border-slate-200 hover:border-blue-300 text-slate-600 px-8 py-3 rounded-full text-xs font-black uppercase tracking-widest transition-all">Instagram</a>
+            </div>
+          </div>
+          <div className="rounded-[2rem] overflow-hidden shadow-xl h-80">
+            <iframe
+              src="https://www.google.com/maps?q=San+Mart%C3%ADn+2653,+Santa+Fe,+Argentina&output=embed"
+              width="100%"
+              height="100%"
+              style={{ border: 0 }}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              title="Ubicación Tecnocelu"
+            />
+          </div>
+        </div>
+      </section>
+
       {selectedProduct && <ModalProducto producto={selectedProduct} onClose={() => setSelectedProduct(null)} />}
 
-      <footer className="py-20 bg-white border-t border-slate-100 text-center">
+      <footer className="py-20 bg-gradient-to-b from-slate-900 to-slate-950 text-center">
         <p className="text-slate-400 text-xs tracking-widest uppercase">© 2026 Tecnocelu Santa Fe</p>
+        <a
+          href="https://www.linkedin.com/in/roberto-sebastian-barrios/"
+          target="_blank"
+          className="mt-3 inline-block text-slate-500 hover:text-blue-400 text-[11px] tracking-widest uppercase transition-colors"
+        >
+          Diseño y desarrollo web por Sebastián Barrios
+        </a>
       </footer>
     </main>
   );
@@ -191,7 +240,10 @@ function datosProducto(producto: any) {
   const desc = parseFloat(producto[descCol]) || 0;
   const precioFinal = precioBase - (precioBase * (desc / 100));
 
-  return { fotos, nombre, precioBase, desc, precioFinal };
+  const cuotasCol = col(producto, "cuotas");
+  const cuotas = parseInt(cuotasCol ? producto[cuotasCol] : "0") || 0;
+
+  return { fotos, nombre, precioBase, desc, precioFinal, cuotas };
 }
 
 function CarruselDestacados({ items, onSelect }: any) {
@@ -249,8 +301,8 @@ function CardDestacado({ producto, onClick }: any) {
       className="group cursor-pointer relative flex-none w-[85%] sm:w-[420px] snap-start rounded-[2rem] overflow-hidden bg-slate-900 shadow-xl hover:shadow-2xl transition-all duration-500 h-80"
     >
       {fotos[0] && <img src={fotos[0]} alt={nombre} className="absolute inset-0 w-full h-full object-cover opacity-60 group-hover:scale-105 group-hover:opacity-70 transition-all duration-700" />}
-      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent"></div>
-      {desc > 0 && <div className="absolute top-5 left-5 bg-blue-500 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest shadow-md">{desc}% OFF</div>}
+      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-indigo-950/50 to-transparent"></div>
+      {desc > 0 && <div className="absolute top-5 left-5 bg-gradient-to-r from-blue-500 to-indigo-500 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest shadow-md">{desc}% OFF</div>}
       <div className="absolute bottom-0 left-0 right-0 p-7 text-left">
         <span className="text-blue-300 text-[10px] font-black uppercase tracking-[0.3em]">Destacado</span>
         <h3 className="font-black tracking-tighter text-white mb-3 uppercase leading-none text-2xl mt-1">{nombre}</h3>
@@ -264,13 +316,13 @@ function CardDestacado({ producto, onClick }: any) {
 }
 
 function CardProducto({ producto, esNuevo, onClick }: any) {
-  const { fotos, nombre, precioBase, desc, precioFinal } = datosProducto(producto);
+  const { fotos, nombre, precioBase, desc, precioFinal, cuotas } = datosProducto(producto);
 
   return (
-    <div onClick={onClick} className="group cursor-pointer relative bg-white border border-slate-100 rounded-[2rem] overflow-hidden hover:shadow-xl transition-all duration-500 flex flex-col h-full shadow-md">
-      <div className="relative bg-slate-50 overflow-hidden aspect-square">
+    <div onClick={onClick} className="group cursor-pointer relative bg-white border border-blue-100 rounded-[2rem] overflow-hidden hover:shadow-xl transition-all duration-500 flex flex-col h-full shadow-md">
+      <div className="relative bg-gradient-to-br from-blue-50 to-indigo-50 overflow-hidden aspect-[3/4]">
         {fotos[0] && <img src={fotos[0]} alt={nombre} className="w-full h-full object-contain p-6 group-hover:scale-105 transition-transform duration-700" />}
-        {desc > 0 && <div className="absolute top-4 left-4 bg-blue-600 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest shadow-md">{desc}% OFF</div>}
+        {desc > 0 && <div className="absolute top-4 left-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest shadow-md">{desc}% OFF</div>}
         {esNuevo && <div className="absolute top-4 right-4 bg-slate-900 text-white text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-widest shadow-md">Nuevo</div>}
       </div>
       <div className="p-8 flex flex-col flex-grow text-left">
@@ -278,6 +330,7 @@ function CardProducto({ producto, esNuevo, onClick }: any) {
         <div className="mb-6 flex flex-col">
           <span className="font-black text-blue-600 italic text-3xl leading-none">{formatPrecio(precioFinal, producto)}</span>
           {desc > 0 && <span className="text-slate-300 text-xs line-through font-bold mt-2">{formatPrecio(precioBase, producto)}</span>}
+          {cuotas > 1 && <span className="text-slate-400 text-[11px] font-bold mt-2">{cuotas} cuotas sin interés</span>}
         </div>
         <div className="mt-auto text-[10px] font-black text-slate-300 tracking-widest uppercase">Detalles +</div>
       </div>
@@ -286,7 +339,7 @@ function CardProducto({ producto, esNuevo, onClick }: any) {
 }
 
 function ModalProducto({ producto, onClose }: any) {
-  const { fotos, nombre, precioBase, desc, precioFinal } = datosProducto(producto);
+  const { fotos, nombre, precioBase, desc, precioFinal, cuotas } = datosProducto(producto);
   const [index, setIndex] = useState(0);
 
   const descripCol = col(producto, "descrip") || "Descripcion";
@@ -296,8 +349,8 @@ function ModalProducto({ producto, onClose }: any) {
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-10 bg-slate-900/60 backdrop-blur-md overflow-y-auto">
       <div className="bg-white w-full max-w-5xl rounded-[3rem] overflow-hidden shadow-2xl flex flex-col md:flex-row relative">
         <button onClick={onClose} className="absolute top-6 right-6 z-20 bg-slate-100 hover:bg-red-500 hover:text-white text-slate-500 w-12 h-12 rounded-full text-2xl font-bold transition-all">×</button>
-        <div className="md:w-1/2 bg-slate-50 relative flex items-center justify-center min-h-[350px]">
-          {fotos[index] && <img src={fotos[index]} className="max-h-[300px] md:max-h-[450px] object-contain p-10" />}
+        <div className="md:w-1/2 bg-gradient-to-br from-blue-50 to-indigo-50 relative h-[350px] md:h-[540px] overflow-hidden flex items-center justify-center">
+          {fotos[index] && <img src={fotos[index]} className="w-full h-full object-contain p-10" />}
           {fotos.length > 1 && (
             <div className="absolute inset-x-6 top-1/2 -translate-y-1/2 flex justify-between">
               <button onClick={() => setIndex(index === 0 ? fotos.length - 1 : index - 1)} className="w-10 h-10 rounded-full bg-white/90 shadow-md">❮</button>
@@ -313,6 +366,7 @@ function ModalProducto({ producto, onClose }: any) {
           <div className="mb-10">
             <span className="text-5xl font-black text-blue-600 italic tracking-tighter">{formatPrecio(precioFinal, producto)}</span>
             {desc > 0 && <span className="block text-slate-300 text-sm line-through font-bold mt-2">{formatPrecio(precioBase, producto)}</span>}
+            {cuotas > 1 && <span className="block text-slate-400 text-sm font-bold mt-2">{cuotas} cuotas sin interés</span>}
           </div>
           <a href={`https://wa.me/${WHATSAPP_NUMBER}?text=Hola Tecnocelu! Info del ${nombre}`} target="_blank" className="block w-full bg-slate-900 text-white text-center py-5 rounded-2xl font-black uppercase tracking-[0.2em] hover:bg-blue-600 transition-all shadow-xl shadow-slate-900/10">CONSULTAR AHORA</a>
         </div>
