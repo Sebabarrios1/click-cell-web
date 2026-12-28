@@ -6,14 +6,16 @@ import { useCarrito } from "./Carrito";
 import { Imagen } from "./Ilustracion";
 
 export function ElegirProducto({ producto: p }: { producto: Producto }) {
-  const { agregarYAbrir } = useCarrito();
+  const { agregarYAbrir, quedan } = useCarrito();
   const [color, setColor] = useState<string | undefined>(p.colores[0]);
   // El talle no se preselecciona: es el error más caro de un pedido.
   const [talle, setTalle] = useState<string | undefined>(p.talles.length === 1 ? p.talles[0].nombre : undefined);
-  const [cantidad, setCantidad] = useState(1);
+  const [elegida, setCantidad] = useState(1);
   const [foto, setFoto] = useState(0);
   const [falta, setFalta] = useState(false);
   const { lista, final } = precioDe(p, talle);
+  const disponibles = quedan(p);
+  const cantidad = Math.max(1, Math.min(elegida, disponibles));
   const desde = !talle && new Set(p.talles.map((t) => t.precio)).size > 1;
 
   function agregar() {
@@ -82,8 +84,13 @@ export function ElegirProducto({ producto: p }: { producto: Producto }) {
           </fieldset>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <Cantidad valor={cantidad} onCambio={setCantidad} nombre={p.nombre} />
-          <button type="button" onClick={agregar} className="boton boton-lleno flex-1 whitespace-nowrap">Agregar al carrito</button>
+          <Cantidad valor={cantidad} maximo={disponibles} onCambio={setCantidad} nombre={p.nombre} />
+          <button type="button" onClick={agregar} disabled={disponibles <= 0} className="boton boton-lleno flex-1 whitespace-nowrap disabled:opacity-50">Agregar al carrito</button>
+          {cantidad >= disponibles && (
+            <p role="status" className="w-full text-sm text-suave">
+              {disponibles <= 0 ? `Ya tenés en el carrito todo el stock (${p.stock}).` : `Stock disponible: ${p.stock}${p.stock === disponibles ? "" : `, contando lo que ya está en tu carrito`}.`}
+            </p>
+          )}
         </div>
       </div>
     </div>

@@ -1,13 +1,15 @@
 "use client";
 import Link from "next/link";
-import { createContext, useContext, useMemo, useRef, useState } from "react";
-import { agregar, armarMensaje, cambiarCantidad, claveDe, useLineas, vaciar, type Datos, type Item } from "@/lib/carrito";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { agregar, armarMensaje, cambiarCantidad, claveDe, quedan, useLineas, vaciar, type Datos, type Item } from "@/lib/carrito";
 import { linkWhatsApp, TIENDA } from "@/lib/config";
+import { leerOrigen, recordarOrigen } from "@/lib/origen";
 import { fondoDe, pesos, type Producto } from "@/lib/producto";
 import { Cantidad } from "./Cantidad";
 import { Imagen } from "./Ilustracion";
 
-const Contexto = createContext<{ unidades: number; abrir: () => void; agregarYAbrir: (i: Item) => void } | null>(null);
+const SIN_PRODUCTOS: Producto[] = [];
+const Contexto = createContext<{ unidades: number; quedan: (p: Producto) => number; abrir: () => void; agregarYAbrir: (i: Item) => void } | null>(null);
 
 export function useCarrito() {
   const c = useContext(Contexto);
@@ -15,15 +17,24 @@ export function useCarrito() {
   return c;
 }
 
-export function CarritoProvider({ productos, children }: { productos: Producto[]; children: React.ReactNode }) {
+/** `catalogo` es null cuando no se pudo leer la planilla. */
+export function CarritoProvider({ catalogo, children }: { catalogo: Producto[] | null; children: React.ReactNode }) {
   const dialogo = useRef<HTMLDialogElement>(null);
+  const productos = catalogo ?? SIN_PRODUCTOS;
   const carrito = useLineas(productos);
-  const { unidades } = carrito;
+  const { unidades, lineas } = carrito;
+
+  useEffect(recordarOrigen, []);
 
   const valor = useMemo(() => {
     const abrir = () => { if (!dialogo.current?.open) dialogo.current?.showModal(); };
-    return { unidades, abrir, agregarYAbrir: (i: Item) => { agregar(i); abrir(); } };
-  }, [unidades]);
+    return {
+      unidades,
+      quedan: (p: Producto) => quedan(p, lineas),
+      abrir,
+      agregarYAbrir: (i: Item) => { agregar(i, productos); abrir(); },
+    };
+  }, [unidades, lineas, productos]);
 
   return (
     <Contexto value={valor}>
@@ -34,20 +45,20 @@ export function CarritoProvider({ productos, children }: { productos: Producto[]
         className="cajon"
         onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close(); }}
       >
-        <Contenido {...carrito} cerrar={() => dialogo.current?.close()} />
+        <Contenido {...carrito} productos={productos} fallo={!catalogo} cerrar={() => dialogo.current?.close()} />
       </dialog>
     </Contexto>
   );
 }
 
-function Contenido({ lineas, total, noDisponibles, cerrar }: ReturnType<typeof useLineas> & { cerrar: () => void }) {
+function Contenido({ lineas, total, noDisponibles, ajustado, productos, fallo, cerrar }: ReturnType<typeof useLineas> & { productos: Producto[]; fallo: boolean; cerrar: () => void }) {
   const [datos, setDatos] = useState<Datos>({ nombre: "", entrega: "retiro", zona: "", nota: "" });
   const [enviado, setEnviado] = useState(false);
   const cambiar = (d: Partial<Datos>) => setDatos((x) => ({ ...x, ...d }));
 
   function enviar(e: React.FormEvent) {
     e.preventDefault();
-    window.open(linkWhatsApp(armarMensaje(lineas, total, datos)), "_blank", "noopener");
+    window.open(linkWhatsApp(armarMensaje(lineas, total, datos, leerOrigen())), "_blank", "noopener");
     setEnviado(true);
   }
 
@@ -58,9 +69,11 @@ function Contenido({ lineas, total, noDisponibles, cerrar }: ReturnType<typeof u
         <button type="button" onClick={cerrar} className="grid size-11 place-items-center rounded-full text-2xl hover:bg-tinta/10" aria-label="Cerrar carrito">×</button>
       </div>
 
-      {noDisponibles > 0 && <p className="mx-5 mt-4 rounded-2xl bg-hoja/50 p-4 text-sm">Algo que habías elegido ya no está disponible, así que no lo sumamos al pedido.</p>}
+      {fallo && <p className="mx-5 mt-4 rounded-2xl bg-hoja/50 p-4 text-sm">No pudimos cargar los precios. Tu carrito sigue guardado: recargá la página en unos segundos.</p>}
+      {!fallo && ajustado && <p className="mx-5 mt-4 rounded-2xl bg-hoja/50 p-4 text-sm">Cambió el stock, así que ajustamos las cantidades a lo que hay disponible.</p>}
+      {!fallo && noDisponibles > 0 && <p className="mx-5 mt-4 rounded-2xl bg-hoja/50 p-4 text-sm">Algo que habías elegido ya no está disponible, así que no lo sumamos al pedido.</p>}
 
-      {lineas.length === 0 ? (
+      {fallo ? null : lineas.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-5 p-8 text-center">
           <p className="text-lg">Todavía no agregaste nada.</p>
           <Link href="/productos" onClick={cerrar} className="boton boton-lleno">Ver productos</Link>
@@ -82,9 +95,10 @@ function Contenido({ lineas, total, noDisponibles, cerrar }: ReturnType<typeof u
                     </div>
                     <p className="text-sm text-suave">{[l.color, l.talle && `Talle ${l.talle}`].filter(Boolean).join(", ")}</p>
                     <div className="mt-2 flex items-center justify-between">
-                      <Cantidad valor={l.cantidad} onCambio={(n) => cambiarCantidad(k, n)} nombre={l.producto.nombre} />
-                      <button type="button" onClick={() => cambiarCantidad(k, 0)} className="min-h-11 px-2 text-sm underline" aria-label={`Quitar ${l.producto.nombre}`}>Quitar</button>
+                      <Cantidad valor={l.cantidad} maximo={l.cantidad + quedan(l.producto, lineas)} onCambio={(n) => cambiarCantidad(l, n, productos)} nombre={l.producto.nombre} />
+                      <button type="button" onClick={() => cambiarCantidad(l, 0, productos)} className="min-h-11 px-2 text-sm underline" aria-label={`Quitar ${l.producto.nombre}`}>Quitar</button>
                     </div>
+                    {quedan(l.producto, lineas) <= 0 && <p className="mt-1 text-sm text-suave">Stock disponible: {l.producto.stock}{l.cantidad < (l.producto.stock ?? 0) && " en total"}</p>}
                   </div>
                 </li>
               );

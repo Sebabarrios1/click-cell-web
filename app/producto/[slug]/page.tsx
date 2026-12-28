@@ -5,10 +5,6 @@ import { ElegirProducto } from "@/components/ElegirProducto";
 import { TarjetaProducto } from "@/components/TarjetaProducto";
 import { getProductos } from "@/lib/catalogo";
 
-export async function generateStaticParams() {
-  return (await getProductos()).map((p) => ({ slug: p.slug }));
-}
-
 async function buscar(params: Promise<{ slug: string }>) {
   const { slug } = await params;
   const productos = await getProductos();

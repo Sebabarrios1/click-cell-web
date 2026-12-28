@@ -7,6 +7,8 @@ export type Producto = {
   categoria: { slug: string; nombre: string };
   precio: number;
   descuento: number;
+  /** Tope entre todos los talles y colores. null = sin tope. */
+  stock: number | null;
   colores: string[];
   talles: Talle[];
   descripcion: string;

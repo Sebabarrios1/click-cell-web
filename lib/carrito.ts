@@ -54,18 +54,63 @@ function suscribir(f: () => void) {
 
 export const claveDe = (i: Item) => [i.slug, i.color ?? "", i.talle ?? ""].join("|");
 
-export function agregar(nuevo: Item) {
-  const k = claveDe(nuevo);
-  const actuales = leer();
-  guardar(
-    actuales.some((i) => claveDe(i) === k)
-      ? actuales.map((i) => (claveDe(i) === k ? { ...i, cantidad: i.cantidad + nuevo.cantidad } : i))
-      : [...actuales, nuevo],
-  );
+/** Cruza lo guardado con el catálogo actual: saca lo que ya no está y respeta el tope de stock. */
+export function resolver(actuales: Item[], productos: Producto[]) {
+  const usados = new Map<string, number>();
+  const lineas: Linea[] = [];
+  let noDisponibles = 0;
+  let ajustado = false;
+  for (const i of actuales) {
+    const producto = productos.find((p) => p.slug === i.slug);
+    if (
+      !producto ||
+      !(producto.colores.length ? producto.colores.includes(i.color ?? "") : !i.color) ||
+      !(producto.talles.length ? producto.talles.some((t) => t.nombre === i.talle) : !i.talle)
+    ) {
+      noDisponibles++;
+      continue;
+    }
+    const usado = usados.get(i.slug) ?? 0;
+    const cantidad = Math.min(i.cantidad, (producto.stock ?? Infinity) - usado);
+    if (cantidad < i.cantidad) ajustado = true;
+    if (cantidad <= 0) continue;
+    usados.set(i.slug, usado + cantidad);
+    lineas.push({ ...i, cantidad, producto, unitario: precioDe(producto, i.talle).final });
+  }
+  return { lineas, noDisponibles, ajustado };
 }
 
-export function cambiarCantidad(clave: string, cantidad: number) {
-  guardar(leer().flatMap((i) => (claveDe(i) !== clave ? [i] : cantidad > 0 ? [{ ...i, cantidad }] : [])));
+/** Cuántas unidades más se pueden sumar, contando todos los talles y colores del carrito. */
+export function quedan(producto: Producto, lineas: Item[]) {
+  if (producto.stock === null) return Infinity;
+  return producto.stock - lineas.reduce((n, l) => (l.slug === producto.slug ? n + l.cantidad : n), 0);
+}
+
+function modificar(elegido: Item, productos: Producto[], cambio: (actual: number) => number) {
+  const producto = productos.find((p) => p.slug === elegido.slug);
+  if (!producto) return;
+  const guardados = leer();
+  const k = claveDe(elegido);
+  // Las demás variantes del producto quedan con la cantidad que se ve en pantalla, no con una vieja.
+  const { lineas } = resolver(guardados.filter((i) => i.slug === elegido.slug), productos);
+  const cantidades = new Map(lineas.map((l) => [claveDe(l), l.cantidad]));
+  const actual = cantidades.get(k) ?? 0;
+  cantidades.set(k, Math.min(cambio(actual), actual + quedan(producto, lineas)));
+
+  const base = guardados.some((i) => claveDe(i) === k) ? guardados : [...guardados, elegido];
+  guardar(base.flatMap((i) => {
+    if (i.slug !== elegido.slug) return [i];
+    const cantidad = cantidades.get(claveDe(i)) ?? 0;
+    return cantidad > 0 ? [{ ...i, cantidad }] : [];
+  }));
+}
+
+export function agregar(nuevo: Item, productos: Producto[]) {
+  modificar(nuevo, productos, (actual) => actual + nuevo.cantidad);
+}
+
+export function cambiarCantidad({ slug, color, talle }: Item, cantidad: number, productos: Producto[]) {
+  modificar({ slug, color, talle, cantidad }, productos, () => cantidad);
 }
 
 export const vaciar = () => guardar([]);
@@ -73,26 +118,18 @@ export const vaciar = () => guardar([]);
 export function useLineas(productos: Producto[]) {
   const actuales = useSyncExternalStore(suscribir, leer, () => VACIO);
   return useMemo(() => {
-    const lineas = actuales.flatMap((i): Linea[] => {
-      const producto = productos.find((p) => p.slug === i.slug);
-      const disponible =
-        producto &&
-        (producto.colores.length ? producto.colores.includes(i.color ?? "") : !i.color) &&
-        (producto.talles.length ? producto.talles.some((t) => t.nombre === i.talle) : !i.talle);
-      return disponible ? [{ ...i, producto, unitario: precioDe(producto, i.talle).final }] : [];
-    });
+    const resuelto = resolver(actuales, productos);
     return {
-      lineas,
-      noDisponibles: actuales.length - lineas.length,
-      unidades: lineas.reduce((n, l) => n + l.cantidad, 0),
-      total: lineas.reduce((n, l) => n + l.cantidad * l.unitario, 0),
+      ...resuelto,
+      unidades: resuelto.lineas.reduce((n, l) => n + l.cantidad, 0),
+      total: resuelto.lineas.reduce((n, l) => n + l.cantidad * l.unitario, 0),
     };
   }, [actuales, productos]);
 }
 
 export type Datos = { nombre: string; entrega: "retiro" | "envio"; zona: string; nota: string };
 
-export function armarMensaje(lineas: Linea[], total: number, d: Datos) {
+export function armarMensaje(lineas: Linea[], total: number, d: Datos, origen?: string) {
   const detalle = lineas.map((l, n) => {
     const opciones = [l.color && `Color: ${l.color}`, l.talle && `Talle: ${l.talle}`].filter(Boolean).join(" · ");
     return [
@@ -108,6 +145,7 @@ export function armarMensaje(lineas: Linea[], total: number, d: Datos) {
     [
       d.entrega === "envio" ? `Entrega: envío a ${d.zona.trim()}` : "Entrega: retiro en persona",
       d.nota.trim() && `Nota: ${d.nota.trim()}`,
+      origen && `Origen: ${origen}`,
     ].filter(Boolean).join("\n"),
     "¿Me confirmás disponibilidad y forma de pago? ¡Gracias!",
   ].join("\n\n");

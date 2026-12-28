@@ -7,7 +7,12 @@ export const TIENDA = {
   whatsapp: "5493425502830",
   // Usuario sin @. Vacío = no se muestra.
   instagram: "",
+  // Códigos aceptados en los QR: /?ref=vet
+  origenes: { vet: "Veterinaria" } as Record<string, string>,
+  // Dirección final, ej: "https://pompopet.com.ar". Vacío = la que asigna Vercel.
+  sitio: "",
   // Google Sheets: Archivo > Compartir > Publicar en la web > CSV. Vacío = catálogo de ejemplo.
+  // La variable CATALOGO_CSV_URL, si existe, tiene prioridad.
   planillaCsv: "",
 };
 

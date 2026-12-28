@@ -3,25 +3,32 @@ import { Figtree, Gabarito } from "next/font/google";
 import Link from "next/link";
 import { Cabecera } from "@/components/Cabecera";
 import { CarritoProvider } from "@/components/Carrito";
-import { getProductos } from "@/lib/catalogo";
+import { getProductos, usaEjemplo } from "@/lib/catalogo";
 import { linkWhatsApp, TIENDA } from "@/lib/config";
+import { urlSitio } from "@/lib/sitio";
 import "./globals.css";
 
 const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
 const gabarito = Gabarito({ variable: "--font-gabarito", subsets: ["latin"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(urlSitio()),
   title: { default: `${TIENDA.nombre} | ${TIENDA.bajada} para perros y gatos`, template: `%s | ${TIENDA.nombre}` },
   description: TIENDA.descripcion,
+  openGraph: { type: "website", locale: "es_AR", siteName: TIENDA.nombre },
+  twitter: { card: "summary_large_image" },
+  // Los productos inventados no tienen que aparecer en buscadores.
+  robots: usaEjemplo ? { index: false, follow: false } : undefined,
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const productos = await getProductos();
+  // Si falla, cada página muestra el error y el carrito guardado no se toca.
+  const productos = await getProductos().catch(() => null);
   return (
     <html lang="es-AR" className={`${figtree.variable} ${gabarito.variable} antialiased`}>
       <body className="flex min-h-dvh flex-col">
-        <CarritoProvider productos={productos}>
-          {!TIENDA.planillaCsv && <p className="bg-tinta px-5 py-2 text-center text-sm text-white">Catálogo de ejemplo: productos y precios de prueba</p>}
+        <CarritoProvider catalogo={productos}>
+          {usaEjemplo && <p className="bg-tinta px-5 py-2 text-center text-sm text-white">Catálogo de ejemplo: productos y precios de prueba</p>}
           <Cabecera />
           <main className="flex-1">{children}</main>
           <footer className="bg-tinta text-white">
