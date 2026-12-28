@@ -1,26 +1,81 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-tinta: #0f3327;
+  --color-suave: #50655e;
+  --color-hoja: #a4e08a;
+  --color-bosque: #17694a;
+  --color-nube: #eff7f0;
+  --color-foco: #2b59d9;
+  --color-error: #b3261e;
+  --font-sans: var(--font-figtree);
+  --font-titulo: var(--font-gabarito);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    background: #fff;
+    color: var(--color-tinta);
+    font-family: var(--font-sans), system-ui, sans-serif;
   }
+  button, label { cursor: pointer; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 3px solid var(--color-foco); outline-offset: 2px; }
+  html:has(dialog[open]) { overflow: hidden; }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer components {
+  .titulo {
+    font-family: var(--font-titulo), system-ui, sans-serif;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .boton {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    border-radius: 999px;
+    padding: 0.5rem 1.4rem;
+    font-weight: 600;
+    text-align: center;
+  }
+  .boton-lleno { background: var(--color-bosque); color: #fff; }
+  .boton-lleno:hover { background: var(--color-tinta); }
+  .boton-borde { border: 1.5px solid var(--color-tinta); }
+  .boton-borde:hover { background: var(--color-tinta); color: #fff; }
+  .campo { display: flex; flex-direction: column; gap: 0.4rem; font-weight: 500; }
+  .campo input, .campo textarea {
+    width: 100%;
+    min-height: 2.75rem;
+    border: 1px solid rgb(18 51 43 / 0.45);
+    border-radius: 0.9rem;
+    background: #fff;
+    padding: 0.6rem 0.9rem;
+    font-size: 1rem;
+    font-weight: 400;
+  }
+  .cajon {
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    width: min(28rem, 100vw);
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    background: #fff;
+    color: inherit;
+    overscroll-behavior: contain;
+  }
+  .cajon::backdrop { background: rgb(18 51 43 / 0.55); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cajon[open] { animation: entrar 0.25s ease-out; }
+  .cola { transform-origin: 42px 100px; animation: cola 0.5s ease-in-out infinite alternate; }
+  @keyframes entrar { from { transform: translateX(100%); } }
+  @keyframes cola { from { transform: rotate(-9deg); } to { transform: rotate(13deg); } }
 }
